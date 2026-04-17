@@ -358,7 +358,7 @@ template<typename CharType> [[nodiscard]] constexpr Token<CharType> next_token(s
     auto location = std::next(input.begin());
     while (location != input.end()) {
       if (*location == chars::ch('\\')) {
-        in_escape = true;
+        in_escape = !in_escape;
       } else if (*location == chars::ch('"') && !in_escape) {
         ++location;
         break;
