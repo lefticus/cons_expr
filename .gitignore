@@ -1,8 +1,10 @@
 # Build directories and binary files
 build/
+*build*/
 out/
 cmake-build-*/
 conan-cache/
+docs/*
 
 # User spesific settings
 CMakeUserPresets.json
@@ -34,3 +36,4 @@ ehthumbs.db
 Thumbs.db
 
 **/.claude/settings.local.json
+node_modules
