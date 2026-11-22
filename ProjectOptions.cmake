@@ -70,6 +70,11 @@ macro(cons_expr_setup_options)
 
   cons_expr_supports_sanitizers()
 
+  set(cons_expr_TRIVIAL_AUTO_VAR_INIT
+      "OFF"
+      CACHE STRING "Initialization of trivial automatic variables (-ftrivial-auto-var-init): OFF, uninitialized, pattern, zero")
+  set_property(CACHE cons_expr_TRIVIAL_AUTO_VAR_INIT PROPERTY STRINGS OFF uninitialized pattern zero)
+
   if(NOT PROJECT_IS_TOP_LEVEL OR cons_expr_PACKAGING_MAINTAINER_MODE)
     option(cons_expr_ENABLE_IPO "Enable IPO/LTO" OFF)
     option(cons_expr_WARNINGS_AS_ERRORS "Treat Warnings As Errors" OFF)
@@ -115,7 +120,8 @@ macro(cons_expr_setup_options)
       cons_expr_ENABLE_CPPCHECK
       cons_expr_ENABLE_COVERAGE
       cons_expr_ENABLE_PCH
-      cons_expr_ENABLE_CACHE)
+      cons_expr_ENABLE_CACHE
+      cons_expr_TRIVIAL_AUTO_VAR_INIT)
   endif()
 
   cons_expr_check_libfuzzer_support(LIBFUZZER_SUPPORTED)
@@ -186,6 +192,9 @@ macro(cons_expr_local_options)
       ${cons_expr_ENABLE_SANITIZER_THREAD}
       ${cons_expr_ENABLE_SANITIZER_MEMORY})
   endif()
+
+  include(cmake/TrivialAutoVarInit.cmake)
+  cons_expr_enable_trivial_auto_var_init(cons_expr_options "${cons_expr_TRIVIAL_AUTO_VAR_INIT}")
 
   set_target_properties(cons_expr_options PROPERTIES UNITY_BUILD ${cons_expr_ENABLE_UNITY_BUILD})
 

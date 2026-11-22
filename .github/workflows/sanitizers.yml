@@ -1,0 +1,71 @@
+name: sanitizers
+
+# Runs the full test suite under AddressSanitizer + UndefinedBehaviorSanitizer
+# with trivial automatic variables initialized to two different values
+# (`pattern` and `zero`). Code that accidentally depends on the contents of an
+# uninitialized automatic variable will tend to pass under one setting and fail
+# under the other.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - develop
+
+jobs:
+  Sanitizers:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler:
+          - gcc-14
+          - llvm-19.1.1
+        trivial_auto_var_init:
+          - pattern
+          - zero
+        build_type:
+          # Optimized build with debug info: uninitialized reads are more
+          # likely to change behavior when the optimizer is involved
+          - RelWithDebInfo
+
+    name: ${{ matrix.compiler }} / ${{ matrix.trivial_auto_var_init }} / ${{ matrix.build_type }}
+
+    env:
+      ASAN_OPTIONS: "detect_leaks=1:detect_stack_use_after_return=1:strict_string_checks=1:check_initialization_order=1:abort_on_error=1"
+      UBSAN_OPTIONS: "print_stacktrace=1:halt_on_error=1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Cpp
+        uses: aminya/setup-cpp@v1
+        with:
+          compiler: ${{ matrix.compiler }}
+          cmake: true
+          ninja: true
+          vcpkg: false
+          ccache: false
+
+      - name: Configure CMake
+        run: |
+          cmake -S . -B ./build -G Ninja \
+            -DCMAKE_BUILD_TYPE:STRING=${{ matrix.build_type }} \
+            -Dcons_expr_PACKAGING_MAINTAINER_MODE:BOOL=OFF \
+            -Dcons_expr_ENABLE_SANITIZER_ADDRESS:BOOL=ON \
+            -Dcons_expr_ENABLE_SANITIZER_UNDEFINED:BOOL=ON \
+            -Dcons_expr_TRIVIAL_AUTO_VAR_INIT:STRING=${{ matrix.trivial_auto_var_init }} \
+            -Dcons_expr_ENABLE_IPO:BOOL=OFF \
+            -Dcons_expr_ENABLE_CLANG_TIDY:BOOL=OFF \
+            -Dcons_expr_ENABLE_CPPCHECK:BOOL=OFF \
+            -Dcons_expr_ENABLE_CACHE:BOOL=OFF \
+            -Dcons_expr_ENABLE_COVERAGE:BOOL=OFF \
+            -DGIT_SHA:STRING=${{ github.sha }}
+
+      - name: Build
+        run: cmake --build ./build --config ${{ matrix.build_type }}
+
+      - name: Test
+        working-directory: ./build
+        run: ctest -C ${{ matrix.build_type }} --output-on-failure
